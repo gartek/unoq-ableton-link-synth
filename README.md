@@ -26,8 +26,7 @@ Este repositorio permite convertir una **Arduino UNO Q** con el accesorio **Ardu
 11. [Paso 8 — Configurar Ableton Live 12.4+ (macOS y Windows)](#11-paso-8--configurar-ableton-live-124-macos-y-windows)
 12. [Paso 9 — Cambiar el nombre de la tarjeta o usar varias UNO Q a la vez](#12-paso-9--cambiar-el-nombre-de-la-tarjeta-o-usar-varias-uno-q-a-la-vez)
 13. [Solución de problemas comunes (Troubleshooting)](#13-solución-de-problemas-comunes-troubleshooting)
-14. [Cómo subir esta carpeta a tu propio repositorio de GitHub](#14-cómo-subir-esta-carpeta-a-tu-propio-repositorio-de-github)
-15. [Anexo — Alternativa avanzada sin Arduino App Lab (ADB / SSH / Wi-Fi por consola)](#15-anexo--alternativa-avanzada-sin-arduino-app-lab-adb--ssh--wi-fi-por-consola)
+14. [Anexo — Alternativa avanzada sin Arduino App Lab (ADB / SSH / Wi-Fi por consola)](#14-anexo--alternativa-avanzada-sin-arduino-app-lab-adb--ssh--wi-fi-por-consola)
 
 ---
 
@@ -139,7 +138,7 @@ Durante las pruebas de integración realizadas en la **Arduino UNO Q** (Debian 1
    ```
    Anota la dirección que aparece después de `inet` (por ejemplo `192.168.3.8`).
 
-> **Nota:** Si la placa es nueva y pide contraseña al ejecutar `sudo`, usa la que elegiste en el asistente inicial de Arduino App Lab (o `arduino` si aún no se cambió). Si prefieres no usar Arduino App Lab y conectarte con `adb` o `ssh`, consulta el [Anexo al final de esta guía](#15-anexo--alternativa-avanzada-sin-arduino-app-lab-adb--ssh--wi-fi-por-consola).
+> **Nota:** Si la placa es nueva y pide contraseña al ejecutar `sudo`, usa la que elegiste en el asistente inicial de Arduino App Lab (o `arduino` si aún no se cambió). Si prefieres no usar Arduino App Lab y conectarte con `adb` o `ssh`, consulta el [Anexo al final de esta guía](#14-anexo--alternativa-avanzada-sin-arduino-app-lab-adb--ssh--wi-fi-por-consola).
 
 ---
 
@@ -221,9 +220,7 @@ sudo alsactl store
 
 ## 7. Paso 4 — Descargar este proyecto desde GitHub
 
-**Para qué sirve este paso:** copiar el proyecto completo (`pd/`, `python/`, `ui/`, `sketch/`, `start-pd.sh`, `install-unoq.sh`) en `/home/arduino/ArduinoApps/diy-synth`, que es la carpeta donde Arduino App Lab detecta y ejecuta las aplicaciones de la UNO Q.
-
-> **Importante:** Reemplaza `<TU-USUARIO>/<TU-REPO>` por la URL real del repositorio donde subiste esta carpeta en GitHub.
+**Para qué sirve este paso:** copiar el proyecto completo (`pd/`, `python/`, `ui/`, `sketch/`, `start-pd.sh`, `install-unoq.sh`) desde el repositorio oficial (`https://github.com/gartek/unoq-ableton-link-synth.git`) en `/home/arduino/ArduinoApps/diy-synth`, que es la carpeta donde Arduino App Lab detecta y ejecuta las aplicaciones de la UNO Q.
 
 En la terminal de **Arduino App Lab**:
 ```bash
@@ -232,11 +229,11 @@ mkdir -p ~/ArduinoApps
 cd ~/ArduinoApps
 
 # Clona el repositorio como 'diy-synth'
-git clone https://github.com/<TU-USUARIO>/<TU-REPO>.git diy-synth
+git clone https://github.com/gartek/unoq-ableton-link-synth.git diy-synth
 cd diy-synth
 ```
 
-*(Si necesitas copiar archivos desde tu computador sin usar Wi-Fi, revisa el [Anexo](#15-anexo--alternativa-avanzada-sin-arduino-app-lab-adb--ssh--wi-fi-por-consola).)*
+*(Si necesitas copiar archivos desde tu computador sin usar Wi-Fi, revisa el [Anexo](#14-anexo--alternativa-avanzada-sin-arduino-app-lab-adb--ssh--wi-fi-por-consola).)*
 
 ---
 
@@ -418,28 +415,7 @@ En Ableton Live, simplemente crea **una pista de Audio por cada Arduino UNO Q**,
 
 ---
 
-## 14. Cómo subir esta carpeta a tu propio repositorio de GitHub
-
-Cuando quieras publicar esta carpeta (`unoq-ableton-link-synth/`) en GitHub para descargarla en cualquier otra UNO Q:
-
-1. Crea un repositorio vacío en [github.com/new](https://github.com/new) (por ejemplo `unoq-ableton-link-synth`, sin inicializar README ni `.gitignore`).
-2. En tu computador (Terminal en macOS o PowerShell en Windows), entra a esta carpeta y ejecuta:
-
-```bash
-cd "unoq-ableton-link-synth"
-git init
-git add .
-git commit -m "Initial commit: Arduino UNO Q DIY Synth with Ableton Link Audio"
-git branch -M main
-git remote add origin https://github.com/<TU-USUARIO>/unoq-ableton-link-synth.git
-git push -u origin main
-```
-
-3. *(Opcional)* Actualiza `<TU-USUARIO>/<TU-REPO>` en el Paso 4 de este `README.md` con tu URL real y haz `git push`.
-
----
-
-## 15. Anexo — Alternativa avanzada sin Arduino App Lab (ADB / SSH / Wi-Fi por consola)
+## 14. Anexo — Alternativa avanzada sin Arduino App Lab (ADB / SSH / Wi-Fi por consola)
 
 Si en algún momento deseas configurar o administrar una Arduino UNO Q **sin abrir Arduino App Lab** (por ejemplo desde tu propia Terminal/PowerShell o para automatizar varias tarjetas):
 
@@ -476,13 +452,13 @@ ip -4 addr show wlan0
 ### A.4 Copiar el proyecto desde el computador por USB-C (`adb push`)
 * **macOS (Terminal):**
   ```bash
-  git clone https://github.com/<TU-USUARIO>/<TU-REPO>.git unoq-ableton-link-synth
+  git clone https://github.com/gartek/unoq-ableton-link-synth.git unoq-ableton-link-synth
   adb shell "mkdir -p /home/arduino/ArduinoApps/diy-synth"
   adb push unoq-ableton-link-synth/. /home/arduino/ArduinoApps/diy-synth/
   ```
 * **Windows (PowerShell):**
   ```powershell
-  git clone https://github.com/<TU-USUARIO>/<TU-REPO>.git unoq-ableton-link-synth
+  git clone https://github.com/gartek/unoq-ableton-link-synth.git unoq-ableton-link-synth
   adb shell "mkdir -p /home/arduino/ArduinoApps/diy-synth"
   adb push unoq-ableton-link-synth\. /home/arduino/ArduinoApps/diy-synth/
   ```
