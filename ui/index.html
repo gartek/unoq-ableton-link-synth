@@ -1,0 +1,1517 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>main.pd — UNO Q DIY Synth (Ableton Link Audio)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <style>
+    :root {
+      --canvas-bg: #ffffff;
+      --grid-dot: #e2e1db;
+      --cnv-bg: #e9e4d8;
+      --cnv-alt: #f4f1ea;
+      --box-bg: #ffffff;
+      --ink: #1c1c1c;
+      --ink-muted: #5a5955;
+      --pd-orange: #e8643c;
+      --pd-green: #2c7a4b;
+      --pd-blue: #235fa4;
+      --pd-amber: #b57c14;
+      --pd-purple: #6b46a3;
+      --pd-red: #c9372c;
+      --border: #1c1c1c;
+      --mono: "DejaVu Sans Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink);
+      background-color: var(--canvas-bg);
+      background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 16px 16px;
+      min-height: 100vh;
+      user-select: none;
+    }
+
+    /* ── Pure Data Window Chrome ─────────────────────────────────────────── */
+    .pd-window-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #e4e2dc;
+      border-bottom: 1px solid var(--border);
+      padding: 5px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pd-win-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .pd-title {
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.01em;
+    }
+    .pd-menu {
+      display: flex;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .pd-menu span { cursor: default; }
+    .pd-win-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Patch Canvas ────────────────────────────────────────────────────── */
+    .patch-canvas {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 14px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .pd-comment {
+      font-size: 11px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+      margin-bottom: 10px;
+    }
+    .pd-comment strong { color: var(--ink); }
+
+    /* ── Patch Cord Connectors between rows ──────────────────────────────── */
+    .cord-row {
+      height: 22px;
+      display: flex;
+      justify-content: space-around;
+      align-items: stretch;
+      pointer-events: none;
+      padding: 0 32px;
+    }
+    .cord {
+      width: 2px;
+      background: var(--ink);
+      position: relative;
+    }
+    .cord.sig {
+      width: 3px;
+      background: var(--ink);
+    }
+    .cord-label {
+      position: absolute;
+      left: 7px;
+      top: 3px;
+      font-size: 10px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      background: rgba(255,255,255,0.85);
+      padding: 0 3px;
+    }
+
+    /* ── Pure Data Object Box & Subpatch Canvas ──────────────────────────── */
+    .pd-cnv {
+      position: relative;
+      background: var(--cnv-bg);
+      border: 1px solid var(--border);
+      padding: 12px 14px 14px;
+    }
+    .pd-cnv::before, .pd-cnv::after {
+      content: "";
+      position: absolute;
+      left: 14px;
+      width: 14px;
+      height: 3px;
+      background: var(--ink);
+    }
+    .pd-cnv::before { top: -1px; }
+    .pd-cnv::after  { bottom: -1px; }
+
+    .pd-cnv-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px dashed #9d998d;
+    }
+
+    .pd-obj-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+      background: var(--box-bg);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .pd-obj-tag::before, .pd-obj-tag::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      width: 10px;
+      height: 2px;
+      background: var(--ink);
+    }
+    .pd-obj-tag::before { top: -1px; }
+    .pd-obj-tag::after  { bottom: -1px; }
+    .pd-obj-tag.sig::before, .pd-obj-tag.sig::after { height: 3px; width: 12px; }
+
+    /* Message Box (signature Pd indented right edge) */
+    .pd-msg {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--box-bg);
+      border: 1px solid var(--border);
+      padding: 4px 14px 4px 8px;
+      cursor: pointer;
+      position: relative;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%);
+      transition: background 0.06s;
+    }
+    .pd-msg:hover { background: #eae7de; }
+    .pd-msg:active, .pd-msg.firing {
+      background: var(--ink);
+      color: #ffffff;
+    }
+    .pd-msg.accent {
+      background: #fff3ee;
+      border-color: var(--border);
+    }
+    .pd-msg.accent:active, .pd-msg.accent.firing {
+      background: var(--pd-orange);
+      color: #ffffff;
+    }
+
+    /* Number Box (signature Pd chamfered top-right corner) */
+    .pd-nbx {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--box-bg);
+      border: 1px solid var(--border);
+      padding: 3px 10px 3px 7px;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      min-width: 68px;
+      position: relative;
+      background-image: linear-gradient(225deg, var(--ink) 5px, transparent 5px);
+    }
+    .pd-nbx.sm { font-size: 11px; padding: 2px 8px 2px 6px; min-width: 56px; }
+    .pd-nbx-unit {
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--ink-muted);
+    }
+
+    /* IEMGUI Toggle [X] */
+    .pd-tgl {
+      width: 24px;
+      height: 24px;
+      border: 1px solid var(--border);
+      background: var(--box-bg);
+      cursor: pointer;
+      position: relative;
+      display: inline-grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .pd-tgl.sm { width: 20px; height: 20px; }
+    .pd-tgl.readonly { cursor: default; }
+    .pd-tgl.on::before, .pd-tgl.on::after {
+      content: "";
+      position: absolute;
+      width: 78%;
+      height: 2px;
+      background: var(--ink);
+    }
+    .pd-tgl.on::before { transform: rotate(45deg); }
+    .pd-tgl.on::after  { transform: rotate(-45deg); }
+    .pd-tgl.on.orange::before, .pd-tgl.on.orange::after { background: var(--pd-orange); height: 2.5px; }
+    .pd-tgl.on.green::before, .pd-tgl.on.green::after   { background: var(--pd-green); height: 2.5px; }
+    .pd-tgl.on.red::before, .pd-tgl.on.red::after       { background: var(--pd-red); height: 2.5px; }
+
+    /* IEMGUI Bang (O) */
+    .pd-bng {
+      width: 24px;
+      height: 24px;
+      border: 1px solid var(--border);
+      background: var(--box-bg);
+      cursor: pointer;
+      display: inline-grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .pd-bng::after {
+      content: "";
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink);
+      background: transparent;
+      transition: background 0.05s;
+    }
+    .pd-bng.flash::after { background: var(--pd-orange); }
+    .pd-bng.flash-dark::after { background: var(--ink); }
+
+    /* Status Pill (Pd style) */
+    .pd-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--box-bg);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      font-size: 11px;
+    }
+    .pd-led {
+      width: 8px;
+      height: 8px;
+      border: 1px solid var(--border);
+      background: #d5d3cb;
+    }
+    .pd-led.ok    { background: var(--pd-green); }
+    .pd-led.live  { background: var(--pd-orange); }
+    .pd-led.err   { background: var(--pd-red); }
+
+    /* ── Top Row: DSP + Ableton Link Transport ───────────────────────────── */
+    .top-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 900px) { .top-grid { grid-template-columns: 1fr; } }
+
+    .ctrl-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .ctrl-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ctrl-lbl {
+      font-size: 11px;
+      color: var(--ink);
+    }
+    .ctrl-sub {
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
+    .link-route-box {
+      margin-top: 10px;
+      padding: 7px 9px;
+      background: var(--cnv-alt);
+      border: 1px solid #9d998d;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    /* ── Drum Sequencer (IEMGUI Toggle Matrix) ───────────────────────────── */
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .seq-wrap { overflow-x: auto; padding-bottom: 2px; }
+    .seq-grid { display: flex; flex-direction: column; gap: 5px; min-width: 660px; }
+    .seq-row {
+      display: grid;
+      grid-template-columns: 116px repeat(16, minmax(26px, 1fr));
+      gap: 4px;
+      align-items: center;
+    }
+    .seq-hdr {
+      text-align: center;
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+    .seq-hdr.beat {
+      color: var(--ink);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+    .track-ctrl {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-right: 6px;
+    }
+    .track-name {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: lowercase;
+    }
+    .mute-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
+    .step-cell {
+      height: 30px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      cursor: pointer;
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 0;
+    }
+    .step-cell.beat-alt { background: #efede6; }
+    .step-cell.on::before, .step-cell.on::after {
+      content: "";
+      position: absolute;
+      width: 68%;
+      height: 2.5px;
+      background: var(--ink);
+    }
+    .step-cell.on::before { transform: rotate(45deg); }
+    .step-cell.on::after  { transform: rotate(-45deg); }
+    .step-cell.on[data-track="kick"]  { background: #fde6dc; }
+    .step-cell.on[data-track="kick"]::before,  .step-cell.on[data-track="kick"]::after  { background: var(--pd-orange); }
+    .step-cell.on[data-track="snare"] { background: #dcebfa; }
+    .step-cell.on[data-track="snare"]::before, .step-cell.on[data-track="snare"]::after { background: var(--pd-blue); }
+    .step-cell.on[data-track="hat"]   { background: #faf1d6; }
+    .step-cell.on[data-track="hat"]::before,   .step-cell.on[data-track="hat"]::after   { background: var(--pd-amber); }
+    .step-cell.on[data-track="clap"]  { background: #ebe2f8; }
+    .step-cell.on[data-track="clap"]::before,  .step-cell.on[data-track="clap"]::after  { background: var(--pd-purple); }
+
+    .step-cell.now {
+      outline: 2px solid var(--pd-orange);
+      outline-offset: -2px;
+      box-shadow: inset 0 0 0 2px var(--ink);
+    }
+    .seq-row.is-muted .step-cell { opacity: 0.4; }
+
+    /* ── Synth + XY + Master Grid ────────────────────────────────────────── */
+    .mid-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 900px) { .mid-grid { grid-template-columns: 1fr; } }
+
+    /* IEMGUI Horizontal Radio (hradio) */
+    .pd-hradio {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      background: var(--box-bg);
+    }
+    .pd-hradio-btn {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink);
+      background: var(--box-bg);
+      border: none;
+      border-right: 1px solid var(--border);
+      padding: 4px 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pd-hradio-btn:last-child { border-right: none; }
+    .pd-hradio-cell {
+      width: 10px;
+      height: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      display: inline-block;
+    }
+    .pd-hradio-btn.active .pd-hradio-cell {
+      background: var(--ink);
+      box-shadow: inset 0 0 0 1.5px #ffffff;
+    }
+    .pd-hradio-btn.active { background: #efede6; font-weight: 700; }
+
+    /* IEMGUI Horizontal Slider (hsl) */
+    .hsl-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .hsl-row {
+      display: grid;
+      grid-template-columns: 108px 1fr 94px;
+      gap: 10px;
+      align-items: center;
+    }
+    .hsl-label {
+      font-size: 11px;
+      color: var(--ink);
+    }
+    .pd-hsl {
+      position: relative;
+      height: 22px;
+      background: var(--box-bg);
+      border: 1px solid var(--border);
+      cursor: ew-resize;
+      touch-action: none;
+      overflow: hidden;
+    }
+    .pd-hsl-fill {
+      position: absolute;
+      top: 0; bottom: 0; left: 0;
+      background: #efede6;
+      pointer-events: none;
+    }
+    .pd-hsl-bar {
+      position: absolute;
+      top: 1px; bottom: 1px;
+      width: 5px;
+      background: var(--ink);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .pd-hsl.accent .pd-hsl-bar { background: var(--pd-orange); }
+
+    /* Distance Box */
+    .pd-subbox {
+      background: var(--cnv-alt);
+      border: 1px solid #9d998d;
+      padding: 9px 10px;
+      margin-top: 8px;
+    }
+    .pd-subbox-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 11px;
+    }
+    input[type=range].pd-range {
+      width: 100%;
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+
+    /* Live Keyboard (Pd Message Buttons) */
+    .keys-wrap { margin-top: 12px; }
+    .keys-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .keys-grid {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      gap: 4px;
+    }
+    .key-btn {
+      height: 48px;
+      font-family: var(--mono);
+      background: var(--box-bg);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 2px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .key-btn .kbd { font-size: 9px; color: var(--ink-muted); font-weight: 400; }
+    .key-btn:hover { background: #efede6; }
+    .key-btn.hit {
+      background: var(--pd-orange);
+      color: #ffffff;
+    }
+    .key-btn.hit .kbd { color: #fff3ee; }
+
+    /* XY Pad (Pd Grid / Data Structure Canvas) */
+    .xy-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .xy-sel-wrap {
+      flex: 1;
+      min-width: 120px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+    select, input[type=text], input[type=number] {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink);
+      background: var(--box-bg);
+      border: 1px solid var(--border);
+      padding: 4px 6px;
+    }
+    .xy-pad {
+      position: relative;
+      width: 100%;
+      height: 185px;
+      background-color: var(--box-bg);
+      background-image:
+        linear-gradient(to right, #e5e3db 1px, transparent 1px),
+        linear-gradient(to bottom, #e5e3db 1px, transparent 1px);
+      background-size: 25% 25%;
+      border: 1px solid var(--border);
+      cursor: crosshair;
+      touch-action: none;
+      overflow: hidden;
+    }
+    .xy-axis-x, .xy-axis-y {
+      position: absolute;
+      pointer-events: none;
+      background: #9d998d;
+    }
+    .xy-axis-x { left: 0; right: 0; top: 50%; height: 1px; }
+    .xy-axis-y { top: 0; bottom: 0; left: 50%; width: 1px; }
+    .xy-puck {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: var(--pd-orange);
+      border: 1.5px solid var(--ink);
+      transform: translate(-50%, -50%);
+      left: 50%;
+      top: 50%;
+      pointer-events: none;
+    }
+    .xy-readout {
+      position: absolute;
+      bottom: 5px;
+      right: 7px;
+      font-size: 10px;
+      color: var(--ink-muted);
+      background: rgba(255,255,255,0.9);
+      padding: 1px 4px;
+      border: 1px solid #d5d3cb;
+      pointer-events: none;
+    }
+
+    /* Collapsible UDP Drawer */
+    details.pd-drawer {
+      background: var(--cnv-alt);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      margin-top: 14px;
+    }
+    details.pd-drawer summary {
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .cfg-body {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    .field { display: flex; flex-direction: column; gap: 3px; font-size: 10px; color: var(--ink-muted); }
+
+    /* Pd Console Toast */
+    .pd-console-toast {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      background: var(--box-bg);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--pd-orange);
+      padding: 7px 12px;
+      font-size: 11px;
+      box-shadow: 3px 3px 0 rgba(28,28,28,0.18);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.15s, transform 0.15s;
+      z-index: 60;
+    }
+    .pd-console-toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- Pure Data Window Header -->
+  <header class="pd-window-bar">
+    <div class="pd-win-left">
+      <span class="pd-title">main.pd — /ArduinoApps/diy-synth/pd (Pd-0.57.0 · 48000 Hz)</span>
+      <nav class="pd-menu" aria-hidden="true">
+        <span>File</span><span>Edit</span><span>Put</span><span>Find</span><span>Media</span><span>Window</span><span>Help</span>
+      </nav>
+    </div>
+    <div class="pd-win-right">
+      <span class="pd-status" id="link-pill" title="Estado de sincronismo con Ableton Live central">
+        <span class="pd-led" id="link-led"></span>
+        <span id="link-text">LINK: 0 peers</span>
+      </span>
+      <span class="pd-status" id="ws-pill" title="Conexión WebSocket con Python/Pd">
+        <span class="pd-led" id="ws-led"></span>
+        <span id="ws-text">WS: connecting…</span>
+      </span>
+    </div>
+  </header>
+
+  <main class="patch-canvas">
+    <div class="pd-comment">
+      <strong>UNO Q + Media Carrier DIY Synth</strong> — Salida dual: <strong>[dac~]</strong> audífonos 3.5 mm + <strong>[void.linkaudio.send~]</strong> red Wi-Fi (<strong>UNO-Q / DIY-Synth</strong>).
+      Tiempo, compás y Play/Stop controlados por <strong>Ableton Live central</strong>.
+    </div>
+
+    <!-- ROW 1: TRANSPORT (ABLETON LINK FOLLOWER) + AUDIO / DSP -->
+    <div class="top-grid">
+      <section class="pd-cnv">
+        <div class="pd-cnv-head">
+          <span class="pd-obj-tag sig">pd transport (ableton link)</span>
+          <span class="ctrl-sub">clock master: Ableton Live (solo lectura)</span>
+        </div>
+
+        <div class="ctrl-strip">
+          <div class="ctrl-item" title="Controlado por Play/Stop de Ableton Live">
+            <div id="tgl-play" class="pd-tgl orange readonly" aria-label="Ableton Play State"></div>
+            <div>
+              <div class="ctrl-lbl" id="lbl-play">STOP</div>
+              <div class="ctrl-sub">transport~</div>
+            </div>
+          </div>
+
+          <div class="ctrl-item" title="Pulso de semicorcheas desde phase~ de Ableton Link">
+            <div id="bng-beat" class="pd-bng" aria-label="Beat Indicator"></div>
+            <div>
+              <div class="ctrl-lbl">beat</div>
+              <div class="ctrl-sub" id="lbl-step">step --</div>
+            </div>
+          </div>
+
+          <div class="ctrl-item" title="BPM en vivo dictado por Ableton Live">
+            <div class="pd-nbx"><span id="nbx-bpm">120.0</span><span class="pd-nbx-unit">bpm</span></div>
+            <div class="ctrl-sub">tempo~</div>
+          </div>
+
+          <div class="ctrl-item" title="Cantidad de peers Ableton Link en la red LAN">
+            <div class="pd-nbx sm"><span id="nbx-peers">0</span><span class="pd-nbx-unit">peers</span></div>
+          </div>
+        </div>
+
+        <div class="link-route-box">
+          <span><strong>[void.linkaudio.send~]</strong> peer: <code id="lbl-peer">UNO-Q</code> · ch: <code id="lbl-ch">DIY-Synth</code> · 48 kHz</span>
+          <div class="ctrl-item">
+            <button id="tgl-link" class="pd-tgl sm green on" title="Activar/Desactivar transmisión de audio por red Link Audio"></button>
+            <span class="ctrl-lbl" id="lbl-link-en">NET TX ON</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="pd-cnv">
+        <div class="pd-cnv-head">
+          <span class="pd-obj-tag sig">pd audio / dac~</span>
+          <span class="ctrl-sub">plughw:0,0 (Headphones) + Link Audio</span>
+        </div>
+
+        <div class="ctrl-strip" style="margin-bottom: 10px;">
+          <div class="ctrl-item">
+            <button id="tgl-dsp" class="pd-tgl orange on" title="Activar/Desactivar DSP (; pd dsp 1/0)"></button>
+            <div>
+              <div class="ctrl-lbl" id="lbl-dsp">DSP ON</div>
+              <div class="ctrl-sub">; pd dsp</div>
+            </div>
+          </div>
+
+          <button id="btn-test" class="pd-msg accent" title="Reproduce un arpegio de prueba por audífonos y Link Audio">test_audio</button>
+          <button id="btn-sync" class="pd-msg" title="Reenviar patrones, volumen y parámetros a Pure Data">sync_pd</button>
+        </div>
+
+        <div class="hsl-list" style="margin-bottom: 0;">
+          <div class="hsl-row">
+            <span class="hsl-label">master_vol</span>
+            <div class="pd-hsl accent" data-hsl="master_vol" data-min="0" data-max="1" data-default="0.45">
+              <div class="pd-hsl-fill"></div><div class="pd-hsl-bar"></div>
+            </div>
+            <div class="pd-nbx sm" id="val-master_vol">45%</div>
+          </div>
+          <div class="hsl-row">
+            <span class="hsl-label">master_filter</span>
+            <div class="pd-hsl" data-hsl="master_filter" data-min="0" data-max="1" data-default="0.5">
+              <div class="pd-hsl-fill"></div><div class="pd-hsl-bar"></div>
+            </div>
+            <div class="pd-nbx sm" id="val-master_filter">Flat</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- PATCH CORDS -->
+    <div class="cord-row">
+      <div class="cord"><span class="cord-label">s step / s tick</span></div>
+      <div class="cord sig"><span class="cord-label">catch~ mix → dac~ + void.linkaudio.send~</span></div>
+    </div>
+
+    <!-- ROW 2: DRUM MACHINE -->
+    <section class="pd-cnv">
+      <div class="pd-cnv-head">
+        <span class="pd-obj-tag sig">pd drum</span>
+        <div class="preset-bar">
+          <button class="pd-msg preset-btn" data-preset="house">house</button>
+          <button class="pd-msg preset-btn" data-preset="techno">techno</button>
+          <button class="pd-msg preset-btn" data-preset="breakbeat">breakbeat</button>
+          <button class="pd-msg preset-btn" data-preset="hiphop">hiphop</button>
+          <button class="pd-msg preset-btn" data-preset="clear">clear</button>
+          <button id="btn-fill" class="pd-msg accent" title="Tecla F — dispara drum fill">fill (F)</button>
+        </div>
+      </div>
+      <div class="seq-wrap">
+        <div id="seq-grid" class="seq-grid"></div>
+      </div>
+    </section>
+
+    <!-- PATCH CORDS -->
+    <div class="cord-row">
+      <div class="cord"><span class="cord-label">r step → synth</span></div>
+      <div class="cord"><span class="cord-label">udp :7400 ↔ telemetry :7401</span></div>
+    </div>
+
+    <!-- ROW 3: SYNTH + XY FX PAD -->
+    <div class="mid-grid">
+      <section class="pd-cnv">
+        <div class="pd-cnv-head">
+          <span class="pd-obj-tag sig">pd synth</span>
+          <div class="pd-hradio" id="wave-group" title="wave_sel (0..3)">
+            <button class="pd-hradio-btn" data-wave="0"><span class="pd-hradio-cell"></span>sine</button>
+            <button class="pd-hradio-btn active" data-wave="1"><span class="pd-hradio-cell"></span>saw</button>
+            <button class="pd-hradio-btn" data-wave="2"><span class="pd-hradio-cell"></span>sqr</button>
+            <button class="pd-hradio-btn" data-wave="3"><span class="pd-hradio-cell"></span>noise</button>
+          </div>
+        </div>
+
+        <div class="hsl-list">
+          <div class="hsl-row">
+            <span class="hsl-label">cutoff_set</span>
+            <div class="pd-hsl accent" data-hsl="cutoff" data-min="200" data-max="6000" data-log="1" data-default="1400">
+              <div class="pd-hsl-fill"></div><div class="pd-hsl-bar"></div>
+            </div>
+            <div class="pd-nbx sm" id="val-cutoff">1400 Hz</div>
+          </div>
+          <div class="hsl-row">
+            <span class="hsl-label">synth_reso</span>
+            <div class="pd-hsl" data-hsl="reso" data-min="1" data-max="25" data-default="8">
+              <div class="pd-hsl-fill"></div><div class="pd-hsl-bar"></div>
+            </div>
+            <div class="pd-nbx sm" id="val-reso">8.0 Q</div>
+          </div>
+          <div class="hsl-row">
+            <span class="hsl-label">synth_vol</span>
+            <div class="pd-hsl" data-hsl="synth_vol" data-min="0" data-max="1" data-default="0.45">
+              <div class="pd-hsl-fill"></div><div class="pd-hsl-bar"></div>
+            </div>
+            <div class="pd-nbx sm" id="val-synth_vol">45%</div>
+          </div>
+        </div>
+
+        <!-- Virtual Distance Sensor -->
+        <div class="pd-subbox">
+          <div class="pd-subbox-head">
+            <span><strong>dist</strong> (auto-lead por paso)</span>
+            <div class="ctrl-item">
+              <span class="pd-nbx sm" id="dist-note">off 380mm</span>
+              <button id="btn-dist-mute" class="pd-msg">mute</button>
+            </div>
+          </div>
+          <input id="dist-slider" class="pd-range" type="range" min="40" max="400" step="1" value="380" />
+        </div>
+
+        <!-- Live Playable Keyboard -->
+        <div class="keys-wrap">
+          <div class="keys-head">
+            <span><strong>[note_trig]</strong> C minor pentatonic (suena incluso en STOP)</span>
+            <span>keys: A S D G H J K L Z X C</span>
+          </div>
+          <div id="keys-grid" class="keys-grid"></div>
+        </div>
+      </section>
+
+      <section class="pd-cnv">
+        <div class="pd-cnv-head">
+          <span class="pd-obj-tag">pd xy_fx (imu)</span>
+          <button id="btn-xy-center" class="pd-msg">0 0</button>
+        </div>
+
+        <div class="xy-bar">
+          <label class="xy-sel-wrap">xfx_set (X)
+            <select id="xfx-sel">
+              <option value="0">0: wah freq</option>
+              <option value="1">1: wah Q</option>
+              <option value="2">2: master filter</option>
+              <option value="3">3: synth vol</option>
+              <option value="4">4: off</option>
+            </select>
+          </label>
+          <label class="xy-sel-wrap">yfx_set (Y)
+            <select id="yfx-sel">
+              <option value="0">0: wah freq</option>
+              <option value="1" selected>1: wah Q</option>
+              <option value="2">2: master filter</option>
+              <option value="3">3: synth vol</option>
+              <option value="4">4: off</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="xy-pad" class="xy-pad">
+          <div class="xy-axis-x"></div>
+          <div class="xy-axis-y"></div>
+          <div id="xy-puck" class="xy-puck"></div>
+          <div id="xy-readout" class="xy-readout">x: 0.00  y: 0.00</div>
+        </div>
+
+        <div class="pd-subbox" style="margin-top: 10px; font-size: 11px; line-height: 1.5;">
+          <div><strong>Ableton Live 12.4+ Setup:</strong></div>
+          <div>1. Settings → Link, Tempo &amp; MIDI → <strong>Link ON</strong> + <strong>Link Audio ON</strong></div>
+          <div>2. Pista Audio → Audio From: <strong>Link Audio</strong> → <strong>UNO-Q / DIY-Synth</strong></div>
+          <div>3. Monitor: <strong>In</strong> · Pulsa <strong>Play</strong> y cambia BPM en Ableton Live</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- UDP CONFIG DRAWER -->
+    <details class="pd-drawer">
+      <summary>
+        <span>[pd udp_io] — configuración UDP</span>
+        <span id="udp-summary">192.168.3.8:7400</span>
+      </summary>
+      <div class="cfg-body">
+        <label class="field">
+          <span>udpHost</span>
+          <input id="udp-host" type="text" value="192.168.3.8" />
+        </label>
+        <label class="field">
+          <span>udpPort</span>
+          <input id="udp-port" type="number" value="7400" />
+        </label>
+        <label class="ctrl-item" style="padding-bottom:4px;">
+          <input id="udp-enabled" type="checkbox" checked /> <span>udpEnabled</span>
+        </label>
+        <button id="btn-save-cfg" class="pd-msg accent">save</button>
+      </div>
+    </details>
+  </main>
+
+  <div id="toast" class="pd-console-toast"></div>
+
+<script>
+(() => {
+  const TRACKS = [
+    { id: 'kick',  label: 'kick',  color: 'var(--pd-orange)' },
+    { id: 'snare', label: 'snare', color: 'var(--pd-blue)' },
+    { id: 'hat',   label: 'hat',   color: 'var(--pd-amber)' },
+    { id: 'clap',  label: 'clap',  color: 'var(--pd-purple)' },
+  ];
+
+  const SCALE = [
+    { midi: 48, name: 'C3',  key: 'a' },
+    { midi: 51, name: 'Eb3', key: 's' },
+    { midi: 53, name: 'F3',  key: 'd' },
+    { midi: 55, name: 'G3',  key: 'g' },
+    { midi: 58, name: 'Bb3', key: 'h' },
+    { midi: 60, name: 'C4',  key: 'j' },
+    { midi: 63, name: 'Eb4', key: 'k' },
+    { midi: 65, name: 'F4',  key: 'l' },
+    { midi: 67, name: 'G4',  key: 'z' },
+    { midi: 70, name: 'Bb4', key: 'x' },
+    { midi: 72, name: 'C5',  key: 'c' },
+  ];
+
+  let state = {
+    dsp: true,
+    playing: false,
+    tempo: 120.0,
+    link_enabled: true,
+    link_peers: 0,
+    link_publishing: true,
+    link_peer_name: 'UNO-Q',
+    link_channel: 'DIY-Synth',
+    current_step: -1,
+    mutes: { kick: false, snare: false, hat: false, clap: false },
+    patterns: {
+      kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+      snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+      hat:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+      clap:  [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+    },
+    wave: 1,
+    cutoff: 1400,
+    reso: 8,
+    synth_vol: 0.45,
+    dist_mm: 380,
+    dist_thresh: 345,
+    master_vol: 0.45,
+    master_filter: 0.5,
+    xfx: 0,
+    yfx: 1,
+    xy: { x: 0, y: 0 },
+  };
+
+  let ws = null;
+  let wsReady = false;
+  let toastTimer = null;
+  let beatFlashTimer = null;
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = 'pd: ' + msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function setWSStatus(ok, text) {
+    document.getElementById('ws-led').className = 'pd-led ' + (ok ? 'ok' : 'err');
+    document.getElementById('ws-text').textContent = 'WS: ' + text;
+  }
+
+  function sendCmd(payload) {
+    if (ws && wsReady && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(payload));
+    } else {
+      fetch('/api/synth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    }
+  }
+
+  // ── WebSocket ────────────────────────────────────────────────────────────
+  function connectWS() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const url = `${proto}//${location.host}/ws`;
+    try { ws = new WebSocket(url); } catch { setWSStatus(false, 'http'); return; }
+
+    ws.onopen = () => {
+      wsReady = true;
+      setWSStatus(true, 'connected');
+    };
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'state') {
+          if (msg.synth) { state = { ...state, ...msg.synth }; renderAll(); }
+          if (msg.config) renderConfig(msg.config);
+        } else if (msg.type === 'link') {
+          Object.assign(state, {
+            tempo: msg.tempo ?? state.tempo,
+            playing: msg.playing ?? state.playing,
+            link_peers: msg.link_peers ?? state.link_peers,
+            link_publishing: msg.link_publishing ?? state.link_publishing,
+            link_enabled: msg.link_enabled ?? state.link_enabled,
+            link_peer_name: msg.link_peer_name ?? state.link_peer_name,
+            link_channel: msg.link_channel ?? state.link_channel,
+            current_step: msg.current_step ?? state.current_step,
+          });
+          renderTransport();
+          if (!state.playing) highlightStep(-1);
+        } else if (msg.type === 'step') {
+          state.current_step = msg.step;
+          highlightStep(msg.step);
+        }
+      } catch {}
+    };
+    ws.onclose = () => {
+      wsReady = false;
+      setWSStatus(false, 'reconnecting…');
+      setTimeout(connectWS, 1500);
+    };
+    ws.onerror = () => { wsReady = false; };
+  }
+
+  // ── Drum Sequencer ───────────────────────────────────────────────────────
+  const seqGrid = document.getElementById('seq-grid');
+  function buildSequencer() {
+    seqGrid.innerHTML = '';
+    const hdr = document.createElement('div');
+    hdr.className = 'seq-row';
+    hdr.innerHTML = '<div class="seq-hdr" style="text-align:left;">track / mute</div>' +
+      Array.from({length: 16}, (_, i) =>
+        `<div class="seq-hdr ${i % 4 === 0 ? 'beat' : ''}">${i + 1}</div>`
+      ).join('');
+    seqGrid.appendChild(hdr);
+
+    TRACKS.forEach(t => {
+      const row = document.createElement('div');
+      row.className = 'seq-row';
+      row.dataset.trackRow = t.id;
+
+      const ctrl = document.createElement('div');
+      ctrl.className = 'track-ctrl';
+      ctrl.innerHTML = `<span class="track-name" style="color:${t.color}">${t.label}</span>`;
+
+      const mWrap = document.createElement('span');
+      mWrap.className = 'mute-wrap';
+      const mBtn = document.createElement('button');
+      mBtn.className = 'pd-tgl sm red';
+      mBtn.dataset.mute = t.id;
+      mBtn.title = `Mute ${t.label}`;
+      mBtn.addEventListener('click', () => {
+        const next = !state.mutes[t.id];
+        state.mutes[t.id] = next;
+        sendCmd({ mute: { [t.id]: next } });
+        renderSequencer();
+      });
+      const mLbl = document.createElement('span');
+      mLbl.textContent = 'M';
+      mWrap.appendChild(mBtn);
+      mWrap.appendChild(mLbl);
+      ctrl.appendChild(mWrap);
+      row.appendChild(ctrl);
+
+      for (let i = 0; i < 16; i++) {
+        const cell = document.createElement('button');
+        cell.className = 'step-cell' + (Math.floor(i / 4) % 2 === 1 ? ' beat-alt' : '');
+        cell.dataset.track = t.id;
+        cell.dataset.step = i;
+        cell.addEventListener('click', () => {
+          const val = state.patterns[t.id][i] ? 0 : 1;
+          state.patterns[t.id][i] = val;
+          sendCmd({ step: { track: t.id, index: i, value: val } });
+          renderSequencer();
+        });
+        row.appendChild(cell);
+      }
+      seqGrid.appendChild(row);
+    });
+  }
+
+  function renderSequencer() {
+    TRACKS.forEach(t => {
+      const row = seqGrid.querySelector(`[data-track-row="${t.id}"]`);
+      const muted = !!state.mutes[t.id];
+      row.classList.toggle('is-muted', muted);
+      const mBtn = row.querySelector(`[data-mute="${t.id}"]`);
+      mBtn.classList.toggle('on', muted);
+
+      const pat = state.patterns[t.id] || [];
+      for (let i = 0; i < 16; i++) {
+        const cell = row.querySelector(`[data-step="${i}"]`);
+        cell.classList.toggle('on', !!pat[i]);
+      }
+    });
+  }
+
+  function highlightStep(step) {
+    seqGrid.querySelectorAll('.step-cell.now').forEach(c => c.classList.remove('now'));
+    const lbl = document.getElementById('lbl-step');
+    const bng = document.getElementById('bng-beat');
+    if (step >= 0 && step < 16) {
+      seqGrid.querySelectorAll(`.step-cell[data-step="${step}"]`).forEach(c => c.classList.add('now'));
+      lbl.textContent = `step ${String(step + 1).padStart(2, '0')}/16`;
+      bng.classList.remove('flash', 'flash-dark');
+      bng.classList.add(step % 4 === 0 ? 'flash' : 'flash-dark');
+      clearTimeout(beatFlashTimer);
+      beatFlashTimer = setTimeout(() => bng.classList.remove('flash', 'flash-dark'), 75);
+    } else {
+      lbl.textContent = 'step --';
+      bng.classList.remove('flash', 'flash-dark');
+    }
+  }
+
+  // ── Playable Keyboard ────────────────────────────────────────────────────
+  const keysGrid = document.getElementById('keys-grid');
+  function buildKeys() {
+    keysGrid.innerHTML = '';
+    SCALE.forEach(n => {
+      const btn = document.createElement('button');
+      btn.className = 'key-btn';
+      btn.dataset.midi = n.midi;
+      btn.innerHTML = `<span>${n.name}</span><span class="kbd">${n.key.toUpperCase()}</span>`;
+      const hit = (e) => {
+        e.preventDefault();
+        btn.classList.add('hit');
+        sendCmd({ note: n.midi });
+        setTimeout(() => btn.classList.remove('hit'), 150);
+      };
+      btn.addEventListener('pointerdown', hit);
+      keysGrid.appendChild(btn);
+    });
+  }
+
+  // ── IEMGUI Horizontal Sliders (hsl) ──────────────────────────────────────
+  const hslEls = {};
+  function normFromVal(el, val) {
+    const min = parseFloat(el.dataset.min);
+    const max = parseFloat(el.dataset.max);
+    if (el.dataset.log === '1') {
+      return Math.max(0, Math.min(1, Math.log(val / min) / Math.log(max / min)));
+    }
+    return Math.max(0, Math.min(1, (val - min) / (max - min)));
+  }
+  function valFromNorm(el, norm) {
+    const n = Math.max(0, Math.min(1, norm));
+    const min = parseFloat(el.dataset.min);
+    const max = parseFloat(el.dataset.max);
+    if (el.dataset.log === '1') return min * Math.pow(max / min, n);
+    return min + n * (max - min);
+  }
+  function formatHslVal(name, v) {
+    if (name === 'cutoff') return `${Math.round(v)} Hz`;
+    if (name === 'reso') return `${v.toFixed(1)} Q`;
+    if (name === 'master_vol') {
+      if (v <= 0.01) return '-inf dB';
+      const db = 20 * Math.log10(0.85 * Math.pow(v, 2.5));
+      return `${Math.round(v * 100)}% ${db.toFixed(0)}dB`;
+    }
+    if (name === 'master_filter') {
+      if (Math.abs(v - 0.5) < 0.04) return 'Flat';
+      return v < 0.5 ? `LP ${Math.round((0.5 - v) * 200)}%` : `HP ${Math.round((v - 0.5) * 200)}%`;
+    }
+    return `${Math.round(v * 100)}%`;
+  }
+  function drawHsl(name, val) {
+    const el = hslEls[name];
+    if (!el) return;
+    const norm = normFromVal(el, val);
+    const pct = (norm * 100).toFixed(2) + '%';
+    el.querySelector('.pd-hsl-fill').style.width = pct;
+    el.querySelector('.pd-hsl-bar').style.left = pct;
+    const vEl = document.getElementById('val-' + name);
+    if (vEl) vEl.textContent = formatHslVal(name, val);
+  }
+  function initSliders() {
+    document.querySelectorAll('.pd-hsl').forEach(el => {
+      const name = el.dataset.hsl;
+      hslEls[name] = el;
+      let dragging = false;
+
+      const setFromClientX = (clientX) => {
+        const r = el.getBoundingClientRect();
+        const norm = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+        const val = valFromNorm(el, norm);
+        state[name] = val;
+        drawHsl(name, val);
+        sendCmd({ [name]: val });
+      };
+
+      el.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        el.setPointerCapture(e.pointerId);
+        setFromClientX(e.clientX);
+      });
+      el.addEventListener('pointermove', (e) => { if (dragging) setFromClientX(e.clientX); });
+      el.addEventListener('pointerup', () => { dragging = false; });
+      el.addEventListener('pointercancel', () => { dragging = false; });
+
+      el.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const cur = normFromVal(el, state[name]);
+        const next = Math.max(0, Math.min(1, cur + (e.deltaY < 0 ? 0.03 : -0.03)));
+        const val = valFromNorm(el, next);
+        state[name] = val;
+        drawHsl(name, val);
+        sendCmd({ [name]: val });
+      }, { passive: false });
+
+      el.addEventListener('dblclick', () => {
+        const def = parseFloat(el.dataset.default);
+        state[name] = def;
+        drawHsl(name, def);
+        sendCmd({ [name]: def });
+      });
+    });
+  }
+
+  // ── Distance Slider ──────────────────────────────────────────────────────
+  const distSlider = document.getElementById('dist-slider');
+  function renderDistance() {
+    const mm = Math.round(state.dist_mm);
+    distSlider.value = mm;
+    const badge = document.getElementById('dist-note');
+    if (mm >= state.dist_thresh) {
+      badge.textContent = `off ${mm}mm`;
+    } else {
+      const idx = Math.max(0, Math.min(10, Math.floor((Math.max(40, Math.min(350, mm)) - 40) * 11 / 310)));
+      badge.textContent = `${SCALE[idx].name} ${mm}mm`;
+    }
+  }
+  distSlider.addEventListener('input', () => {
+    state.dist_mm = parseFloat(distSlider.value);
+    renderDistance();
+    sendCmd({ dist_mm: state.dist_mm });
+  });
+  document.getElementById('btn-dist-mute').addEventListener('click', () => {
+    state.dist_mm = 380;
+    renderDistance();
+    sendCmd({ dist_mm: 380 });
+  });
+
+  // ── XY Pad ───────────────────────────────────────────────────────────────
+  const xyPad = document.getElementById('xy-pad');
+  const xyPuck = document.getElementById('xy-puck');
+  const xyReadout = document.getElementById('xy-readout');
+  let xyDragging = false;
+
+  function renderXY() {
+    const x = state.xy?.x ?? 0;
+    const y = state.xy?.y ?? 0;
+    xyPuck.style.left = `${((x + 1) / 2) * 100}%`;
+    xyPuck.style.top = `${((1 - y) / 2) * 100}%`;
+    xyReadout.textContent = `x: ${x.toFixed(2)}  y: ${y.toFixed(2)}`;
+    document.getElementById('xfx-sel').value = String(state.xfx);
+    document.getElementById('yfx-sel').value = String(state.yfx);
+  }
+  function applyXYMirror(x, y) {
+    for (const [val, target] of [[x, state.xfx], [y, state.yfx]]) {
+      const norm = (val + 1) / 2;
+      if (target === 0) { state.cutoff = 200 * Math.pow(30, norm); drawHsl('cutoff', state.cutoff); }
+      else if (target === 1) { state.reso = 1 + norm * 24; drawHsl('reso', state.reso); }
+      else if (target === 2) { state.master_filter = norm; drawHsl('master_filter', state.master_filter); }
+      else if (target === 3) { state.synth_vol = 0.1 + norm * 0.9; drawHsl('synth_vol', state.synth_vol); }
+    }
+  }
+  function updateXY(e) {
+    const r = xyPad.getBoundingClientRect();
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+    const ny = Math.max(-1, Math.min(1, 1 - ((e.clientY - r.top) / r.height) * 2));
+    state.xy = { x: nx, y: ny };
+    renderXY();
+    applyXYMirror(nx, ny);
+    sendCmd({ xy: { x: nx, y: ny } });
+  }
+  xyPad.addEventListener('pointerdown', (e) => {
+    xyDragging = true;
+    xyPad.setPointerCapture(e.pointerId);
+    updateXY(e);
+  });
+  xyPad.addEventListener('pointermove', (e) => { if (xyDragging) updateXY(e); });
+  xyPad.addEventListener('pointerup', () => { xyDragging = false; });
+  xyPad.addEventListener('pointercancel', () => { xyDragging = false; });
+
+  document.getElementById('btn-xy-center').addEventListener('click', () => {
+    state.xy = { x: 0, y: 0 };
+    renderXY();
+    applyXYMirror(0, 0);
+    sendCmd({ xy: { x: 0, y: 0 } });
+  });
+  document.getElementById('xfx-sel').addEventListener('change', (e) => {
+    state.xfx = parseInt(e.target.value, 10);
+    sendCmd({ xfx: state.xfx });
+  });
+  document.getElementById('yfx-sel').addEventListener('change', (e) => {
+    state.yfx = parseInt(e.target.value, 10);
+    sendCmd({ yfx: state.yfx });
+  });
+
+  // ── Buttons & Toggles ────────────────────────────────────────────────────
+  document.getElementById('tgl-dsp').addEventListener('click', () => {
+    state.dsp = !state.dsp;
+    sendCmd({ dsp: state.dsp });
+    renderTransport();
+  });
+
+  document.getElementById('tgl-link').addEventListener('click', () => {
+    state.link_enabled = !state.link_enabled;
+    sendCmd({ link_enabled: state.link_enabled });
+    renderTransport();
+    toast(state.link_enabled ? 'Link Audio TX ON (UNO-Q / DIY-Synth)' : 'Link Audio TX OFF (solo audífonos)');
+  });
+
+  document.getElementById('btn-fill').addEventListener('click', () => {
+    const btn = document.getElementById('btn-fill');
+    btn.classList.add('firing');
+    sendCmd({ fill: true });
+    setTimeout(() => btn.classList.remove('firing'), 260);
+  });
+
+  document.getElementById('btn-test').addEventListener('click', async () => {
+    toast('test_audio → audífonos + Link Audio');
+    if (ws && wsReady && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ action: 'test_audio' }));
+    } else {
+      await fetch('/api/test_audio', { method: 'POST' }).catch(() => {});
+    }
+  });
+
+  document.getElementById('btn-sync').addEventListener('click', async () => {
+    if (ws && wsReady && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ action: 'sync' }));
+    } else {
+      await fetch('/api/sync', { method: 'POST' }).catch(() => {});
+    }
+    toast('sync_pd enviado');
+  });
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const p = btn.dataset.preset;
+      const res = await fetch('/api/synth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ preset: p }),
+      }).then(r => r.json()).catch(() => null);
+      if (res?.synth) {
+        state = { ...state, ...res.synth };
+        renderSequencer();
+      }
+      toast(`preset ${p}`);
+    });
+  });
+
+  document.querySelectorAll('#wave-group .pd-hradio-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.wave = parseInt(btn.dataset.wave, 10);
+      sendCmd({ wave: state.wave });
+      renderWave();
+    });
+  });
+
+  document.getElementById('btn-save-cfg').addEventListener('click', async () => {
+    const res = await fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        udpHost: document.getElementById('udp-host').value.trim(),
+        udpPort: parseInt(document.getElementById('udp-port').value, 10) || 7400,
+        udpEnabled: document.getElementById('udp-enabled').checked,
+      }),
+    }).then(r => r.json()).catch(() => null);
+    if (res?.ok) {
+      renderConfig(res.config);
+      toast('udp config saved');
+    }
+  });
+
+  // Keyboard shortcuts (F = fill, A..C = scale notes)
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.key.toLowerCase() === 'f') {
+      document.getElementById('btn-fill').click();
+      return;
+    }
+    const found = SCALE.find(n => n.key === e.key.toLowerCase());
+    if (found) {
+      const btn = keysGrid.querySelector(`[data-midi="${found.midi}"]`);
+      if (btn) {
+        btn.classList.add('hit');
+        setTimeout(() => btn.classList.remove('hit'), 150);
+      }
+      sendCmd({ note: found.midi });
+    }
+  });
+
+  // ── Renderers ────────────────────────────────────────────────────────────
+  function renderTransport() {
+    document.getElementById('tgl-dsp').classList.toggle('on', !!state.dsp);
+    document.getElementById('lbl-dsp').textContent = state.dsp ? 'DSP ON' : 'DSP OFF';
+
+    document.getElementById('tgl-play').classList.toggle('on', !!state.playing);
+    document.getElementById('lbl-play').textContent = state.playing ? 'PLAY (LINK)' : 'STOP (LINK)';
+
+    document.getElementById('nbx-bpm').textContent = Number(state.tempo || 120).toFixed(1);
+    const peers = Number(state.link_peers || 0);
+    document.getElementById('nbx-peers').textContent = String(peers);
+
+    document.getElementById('lbl-peer').textContent = state.link_peer_name || 'UNO-Q';
+    document.getElementById('lbl-ch').textContent = state.link_channel || 'DIY-Synth';
+
+    const linkEn = state.link_enabled !== false;
+    document.getElementById('tgl-link').classList.toggle('on', linkEn);
+    document.getElementById('lbl-link-en').textContent = linkEn ? 'NET TX ON' : 'NET TX OFF';
+
+    const led = document.getElementById('link-led');
+    const txt = document.getElementById('link-text');
+    if (!linkEn) {
+      led.className = 'pd-led';
+      txt.textContent = 'LINK: muted';
+    } else if (peers > 0) {
+      led.className = state.playing ? 'pd-led live' : 'pd-led ok';
+      txt.textContent = `LINK: ${peers} peer${peers > 1 ? 's' : ''} · ${Number(state.tempo).toFixed(1)} BPM`;
+    } else {
+      led.className = 'pd-led';
+      txt.textContent = 'LINK: waiting Ableton…';
+    }
+  }
+
+  function renderWave() {
+    document.querySelectorAll('#wave-group .pd-hradio-btn').forEach(b => {
+      b.classList.toggle('active', parseInt(b.dataset.wave, 10) === state.wave);
+    });
+  }
+
+  function renderConfig(cfg) {
+    if (!cfg) return;
+    document.getElementById('udp-host').value = cfg.udpHost || '192.168.3.8';
+    document.getElementById('udp-port').value = cfg.udpPort || 7400;
+    document.getElementById('udp-enabled').checked = cfg.udpEnabled !== false;
+    document.getElementById('udp-summary').textContent = `${cfg.udpHost}:${cfg.udpPort}`;
+  }
+
+  function renderAll() {
+    renderTransport();
+    renderSequencer();
+    renderWave();
+    renderDistance();
+    renderXY();
+    ['cutoff', 'reso', 'synth_vol', 'master_vol', 'master_filter'].forEach(k => drawHsl(k, state[k]));
+    if (state.playing && state.current_step >= 0) highlightStep(state.current_step);
+    else highlightStep(-1);
+  }
+
+  // Init
+  buildSequencer();
+  buildKeys();
+  initSliders();
+  renderAll();
+
+  fetch('/api/state').then(r => r.json()).then(data => {
+    if (data?.ok) {
+      if (data.synth) state = { ...state, ...data.synth };
+      if (data.config) renderConfig(data.config);
+      renderAll();
+    }
+  }).catch(() => {});
+
+  connectWS();
+})();
+</script>
+</body>
+</html>

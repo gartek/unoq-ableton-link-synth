@@ -1,0 +1,14 @@
+# Cache y artefactos de ejecución de Arduino App Lab
+.cache/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Configuración local dependiente de la IP de cada tarjeta
+python/config.json
+
+# Binarios precompilados descargados por install-unoq.sh
+pd/externals/*.pd_linux
+pd/externals/*.pd_darwin
+pd/externals/*.dll
+pd/externals/*-help.pd

@@ -1,0 +1,6 @@
+name: DIY Synth
+description: Web-controlled Pure Data synthesizer and drum machine for Arduino UNO Q + UNO Media Carrier
+ports: []
+bricks:
+- arduino:web_ui: {}
+icon: 🎛️
